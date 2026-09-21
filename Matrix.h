@@ -43,7 +43,7 @@ void ClearMatrix(MATRIX<T>& A)
 	std::vector<std::thread> thrds;
 	const int rowSize = RowSize(A);
 
-	for (int r = 0; r < num_of_threads; r++)
+	for (unsigned int r = 0; r < num_of_threads; r++)
 	{
 		thrds.emplace_back([&A, rowSize, num_of_threads, r](){
 			int row = r;
@@ -60,6 +60,26 @@ void ClearMatrix(MATRIX<T>& A)
 		th.join();
 
 	A.clear();
+}
+
+template<typename T>
+MATRIX<T> Transpose(const MATRIX<T>& A)
+{
+	MATRIX<T> res;
+	VECTOR<T> tempVec;
+	const int rowSize = RowSize(A);
+	const int colSize = ColumnSize(A);
+
+	for (int c = 0; c < colSize; c++)
+	{
+		for (int r = 0; r < rowSize; r++)
+		{
+			tempVec.push_back(A[r][c]);
+		}
+		res.push_back(tempVec);
+		tempVec.clear();
+	}
+	return res;
 }
 
 template<typename T>
@@ -213,6 +233,141 @@ MATRIX<T> Subtract(const MATRIX<T>& A, const MATRIX<T>& B)
 }
 
 template<typename T>
+MATRIX<T> Invert(const MATRIX<T>& A)
+{
+	int rowSize = RowSize(A);
+	int colSize = ColumnSize(A);
+	T initValue = 0.5;
+
+	if (rowSize != colSize && rowSize == 0)
+		return {};
+
+	MATRIX<T> weights = CreateMatrix(colSize, rowSize, initValue);
+	MATRIX<T> Id_mtx = Multiply(A, weights);
+
+	int rowSize_Id = RowSize(Id_mtx);
+	int colSize_Id = ColumnSize(Id_mtx);
+
+	for (int r = 0; r < rowSize_Id; r++)
+	{
+		for (int c = 0; c < colSize_Id; c++)
+		{
+			if (r == c)
+				Id_mtx[r][c] = 1;
+			else
+				Id_mtx[r][c] = 0;
+		}
+	}
+
+	MATRIX<T> res;
+	MATRIX<T> gradient = weights;
+	MATRIX<T> firstTerm;
+	MATRIX<T> secondTerm = Multiply(A, weights);
+	T prev_w;
+	const T h = 0.00001;
+	const T learnRate = 0.01;
+
+	for (int i = 0; i < 100; i++)
+	{
+		for (int r = 0; r < rowSize_Id; r++)
+		{
+			for (int c = 0; c < colSize_Id; c++)
+			{
+				ClearMatrix(res);
+				ClearMatrix(firstTerm);
+				ClearMatrix(secondTerm);
+
+				secondTerm = Multiply(A, weights);
+				prev_w = weights[r][c];
+				weights[r][c] += h;
+				firstTerm = Multiply(A, weights);
+				weights[r][c] = prev_w;
+				res = Subtract(firstTerm, secondTerm);
+				MultiplyScalar(res, 1.0/h);
+
+				for (auto& rw : res)
+				{
+					for (auto& cl : rw)
+					{
+						weights[r][c] -= cl * learnRate;
+					}
+				}
+			}
+		}
+	}
+
+	res = Multiply(A, weights);
+
+	return res;
+}
+
+template<typename T>
+void RemoveRow(MATRIX<T>& mtx, int rowIndex)
+{
+	if (rowIndex >= 0 && rowIndex < RowSize(mtx))
+	{
+		mtx[rowIndex].clear();
+		mtx.erase(mtx.begin() + rowIndex);
+	}
+}
+
+template<typename T>
+void RemoveColumn(MATRIX<T>& mtx, int colIndex)
+{
+	if (colIndex >= 0 && colIndex < ColumnSize(mtx))
+	{
+		int const rowSize = RowSize(mtx);
+		for (int r = 0; r < rowSize; r++)
+		{
+			mtx[r].erase(mtx[r].begin() + colIndex);
+		}
+	}
+}
+
+template<typename T>
+bool isMtx2x2(MATRIX<T>& mtx)
+{
+    return (RowSize(mtx) == 2 && ColumnSize(mtx) == 2);
+}
+
+template<typename T>
+double Determinate_2x2(MATRIX<T>& mtx)
+{
+    if (!isMtx2x2(mtx))
+    {
+        std::cout << "ERROR: Matrix must be 4x4" << std::endl;
+        return -1;
+    }
+    return (mtx[0][0] * mtx[1][1]) - (mtx[0][1] * mtx[1][0]);
+}
+
+template<typename T>
+double Determinate(MATRIX<T>& mtx)
+{
+    if (isMtx2x2(mtx))
+        return Determinate_2x2(mtx);
+
+    const int colSize = ColumnSize(mtx);
+    double sum = 0;
+    MATRIX<T> n_mtx;
+    int sign_val = 1;
+
+    for (int c = 0; c < colSize; c++)
+    {
+        n_mtx = mtx;
+        RemoveRow(n_mtx, 0);
+        RemoveColumn(n_mtx, c);
+        if (c % 2 != 0)
+            sign_val = -1;
+        else
+            sign_val = 1;
+
+        sum += sign_val * mtx[0][c] * Determinate(n_mtx);
+    }
+    return sum;
+}
+
+template<typename T>
 void Display(VECTOR<T>& vec)
 {
 	for (auto& elm : vec)
@@ -229,4 +384,3 @@ void Display(MATRIX<T>& mtx)
 
 	std::cout << std::endl;
 }
-
