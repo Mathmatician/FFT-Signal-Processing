@@ -27,7 +27,8 @@ const int ColumnSize(const MATRIX<T>& mtx)
 template<typename T>
 MATRIX<T> CreateMatrix(int rowSize, int colSize)
 {
-	return MATRIX<T>(rowSize, VECTOR<T>(colSize, 0));
+	T initVal;
+	return MATRIX<T>(rowSize, VECTOR<T>(colSize, initVal));
 }
 	
 template<typename T>
@@ -325,30 +326,77 @@ void RemoveColumn(MATRIX<T>& mtx, int colIndex)
 }
 
 template<typename T>
+void AppendMatrix(MATRIX<T>& mtx1, MATRIX<T>& mtx2)
+{
+	const int rowSize_mtx1 = RowSize(mtx1);
+	const int rowSize_mtx2 = RowSize(mtx2);
+	const int colSize_mtx2 = ColumnSize(mtx2);
+
+	if (rowSize_mtx1 == 0)
+	{
+		mtx1 = mtx2;
+	}
+	else if (rowSize_mtx1 == rowSize_mtx2 && rowSize_mtx1 != 0)
+	{
+		for (int r = 0; r < rowSize_mtx2; r++)
+		{
+			for (int c = 0; c < colSize_mtx2; c++)
+			{
+				mtx1[r].push_back(mtx2[r][c]);
+			}
+		}
+	}
+}
+
+template<typename T>
+MATRIX<T> CopyColumn(MATRIX<T>& mtx, int col)
+{
+	const int rowSize = RowSize(mtx);
+	const int colSize = ColumnSize(mtx);
+	MATRIX<T> result;
+
+	if (rowSize > 0 && col < colSize)
+	{
+		result = CreateMatrix<T>(rowSize, 1);
+
+		for (int r = 0; r < rowSize; r++)
+		{
+			result[r][0] = mtx[r][col];
+		}
+	}
+	else
+	{
+		std::cout << "ERROR: Can't copy matrix column at index " << col << "." << std::endl;
+	}
+	return result;
+}
+
+template<typename T>
 bool isMtx2x2(MATRIX<T>& mtx)
 {
     return (RowSize(mtx) == 2 && ColumnSize(mtx) == 2);
 }
 
 template<typename T>
-double Determinate_2x2(MATRIX<T>& mtx)
+T Determinate_2x2(MATRIX<T>& mtx)
 {
+	T res;
     if (!isMtx2x2(mtx))
     {
         std::cout << "ERROR: Matrix must be 4x4" << std::endl;
-        return -1;
+        return res;
     }
     return (mtx[0][0] * mtx[1][1]) - (mtx[0][1] * mtx[1][0]);
 }
 
 template<typename T>
-double Determinate(MATRIX<T>& mtx)
+T Determinate(MATRIX<T>& mtx)
 {
     if (isMtx2x2(mtx))
         return Determinate_2x2(mtx);
 
     const int colSize = ColumnSize(mtx);
-    double sum = 0;
+    T sum = T();
     MATRIX<T> n_mtx;
     int sign_val = 1;
 
@@ -362,7 +410,7 @@ double Determinate(MATRIX<T>& mtx)
         else
             sign_val = 1;
 
-        sum += sign_val * mtx[0][c] * Determinate(n_mtx);
+        sum += sign_val * (mtx[0][c]) * Determinate(n_mtx);
     }
     return sum;
 }
