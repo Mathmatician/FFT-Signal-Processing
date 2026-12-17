@@ -349,6 +349,22 @@ void AppendMatrix(MATRIX<T>& mtx1, MATRIX<T>& mtx2)
 }
 
 template<typename T>
+void AppendMatrixToColumn(MATRIX<T>& a, MATRIX<T>& b)
+{
+	const int colSize_a = ColumnSize(a);
+	const int rowSize_b = RowSize(b);
+	const int colSize_b = ColumnSize(b);
+
+	if (colSize_a == colSize_b)
+	{
+		for (int r = 0; r < rowSize_b; r++)
+		{
+			a.push_back(b[r]);
+		}
+	}
+}
+
+template<typename T>
 MATRIX<T> CopyColumn(MATRIX<T>& mtx, int col)
 {
 	const int rowSize = RowSize(mtx);
